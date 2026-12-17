@@ -1,76 +1,40 @@
-name: Release Craft CLI
+name: release-please
+
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing release tag to retry asset upload
-        required: true
+    branches:
+      - main
+
 permissions:
-  contents: read
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  contents: write
+  pull-requests: write
+  issues: write
+
 jobs:
-  release:
-    if: github.ref == 'refs/heads/main' && vars.CRAFT_CLI_RELEASES_ENABLED == 'true'
+  release-please:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-      issues: write
     steps:
       - uses: googleapis/release-please-action@v5
-        if: github.event_name == 'push'
         id: release
-        with:
-          target-branch: ${{ github.ref_name }}
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
-      - name: Select release tag
-        id: select
-        if: steps.release.outputs['cli--release_created'] == 'true' || github.event_name == 'workflow_dispatch'
-        env:
-          TAG: ${{ steps.release.outputs['cli--tag_name'] || inputs.tag }}
-        run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-    outputs:
-      tag: ${{ steps.select.outputs.tag }}
-  archive:
-    needs: release
-    if: needs.release.outputs.tag != ''
-    runs-on: ubuntu-latest
-    steps:
+
       - uses: actions/checkout@v6
+        if: ${{ steps.release.outputs.pr }}
         with:
-          ref: refs/tags/${{ needs.release.outputs.tag }}
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '26'
-      - run: npm ci --prefix cli --ignore-scripts
-      - run: |
-          mkdir assets
-          node scripts/check-release.mjs "${{ needs.release.outputs.tag }}" assets
-      - uses: actions/upload-artifact@v4
-        with:
-          name: craft-cli
-          path: assets/
-          if-no-files-found: error
-  attach:
-    needs: [release, archive]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: craft-cli
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.release.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Reformat CHANGELOG headings
+        if: ${{ steps.release.outputs.pr }}
+        env:
+          RELEASE_PR_JSON: ${{ steps.release.outputs.pr }}
         run: |
-          sha256sum --check SHA256SUMS
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" *.tgz SHA256SUMS
+          PR_BRANCH=$(echo "$RELEASE_PR_JSON" | jq -r '.headBranchName')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$PR_BRANCH"
+          git checkout "$PR_BRANCH"
+          sed -i -E '/^## /s/ \(([0-9.-]+)\)$/ - \1/' cli/CHANGELOG.md
+          if ! git diff --quiet cli/CHANGELOG.md; then
+            git add cli/CHANGELOG.md
+            git commit -m "chore: reformat CHANGELOG date"
+            git push origin "$PR_BRANCH"
+          fi

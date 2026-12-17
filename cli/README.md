@@ -4,6 +4,10 @@ This project uses a pinned local installation of `@lindemannrock/craft-cli`. Ins
 
 > Use Craft 5 for new projects. The pinned Craft 6 beta.4 currently fails Composer advisory checks for its required GraphQL dependency. The experimental preflight stops before scaffolding. Keep the checks enabled until a compatible release is available.
 
+## Pilot releases
+
+The 0.x pilot uses the npm `next` tag. Pin an exact version in each project and review the changelog before upgrading across minor versions.
+
 ## PHP and database choices
 
 New Craft 5 projects default to PHP 8.5 and MySQL 8.4. Match the hosting environment when it differs. Craft 5 offers PHP 8.2 through 8.5. Craft 6 requires PHP 8.5 and its database options remain unverified while Composer blocks setup. Both menus offer MySQL 8.4 or 8.0 and PostgreSQL 18, 17 or 16. DDEV selects the patch release within each series.
