@@ -36,6 +36,9 @@ test('only a matching release checkout can build tagged assets', () => {
     git('-c', 'tag.gpgSign=false', 'tag', tag);
     assert.throws(() => check('v0.0.0', assets));
     check(tag, assets);
+    execFileSync(process.execPath, ['scripts/check-release.mjs', '--publish'], {
+      cwd, env: {...process.env, npm_config_dry_run: 'true'}, stdio: 'pipe',
+    });
     const [hash, archive] = readFileSync(join(assets, 'SHA256SUMS'), 'utf8').trim().split('  ');
     assert.equal(hash, createHash('sha256').update(readFileSync(join(assets, archive))).digest('hex'));
     writeFileSync(join(cwd, 'cli/README.md'), 'changed');

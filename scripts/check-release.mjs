@@ -42,7 +42,8 @@ if (request) {
 }
 const temp = mkdtempSync(join(tmpdir(), 'craft-cli-check-'));
 try {
-  const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temp], {cwd:cli, encoding:'utf8'}));
+  // npm publish --dry-run propagates to child commands. Only this local pack needs a file.
+  const [pack] = JSON.parse(execFileSync('npm', ['pack', '--dry-run=false', '--json', '--ignore-scripts', '--pack-destination', temp], {cwd:cli, encoding:'utf8'}));
   assert.equal(pack.name, name);
   assert.equal(pack.version, version);
   const files = new Set(pack.files.map(file => file.path));
