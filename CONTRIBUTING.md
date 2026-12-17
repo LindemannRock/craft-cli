@@ -2,6 +2,8 @@
 
 ## Local checks
 
+The npm package lives in `cli/`. Use Node 22.13+ on the 22 line or Node 24+, npm 10+ and GNU Make. To try local changes, run `make export DEST=../demo CLI_SOURCE=../craft-cli/cli` from the matching starter checkout. Run `make registry` in the CLI checkout to maintain shared defaults.
+
 Use `make setup` from the repository root. This runs the hook installer and a clean install inside `cli/`. The installer preserves existing Git hooks and skips CI. Set `CRAFT_CLI_SKIP_HOOKS=1` to opt out. With a custom hook manager, run `.githooks/pre-commit` and pass the message filename to `.githooks/commit-msg`.
 
 Run `make check` before pushing. This includes the hook and release fixtures, CLI tests and a package check. For integration tests use a sibling starter checkout or set `CRAFT_STARTER_ROOT`. The quality workflow pins a tested starter commit. Change that pin deliberately when the required scaffold changes.

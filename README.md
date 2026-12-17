@@ -1,15 +1,29 @@
 # Craft CLI
 
-The npm package lives in `cli/`. Use Node 22.13+ on the 22 line or Node 24+, npm 10+ and Make.
+Craft CLI sets up and maintains Craft CMS projects with DDEV. It guides you through site configuration, PHP and database selection, and plugin installation. Once the site is running, you can use the same tools to diagnose sync problems, build assets and manage updates.
 
-Clone [Craft Starter](https://github.com/LindemannRock/craft-starter) alongside this checkout as `../starter`, or set `CRAFT_STARTER_ROOT` to its absolute path. Integration tests read tracked starter files from that checkout. Use the matching starter branch when developing across both repositories.
+## Getting started
 
-Run `make setup` to install dependencies and contributor hooks, then `make check` to run all checks. Run `make registry` here to maintain shared plugin defaults. Review matching Composer baseline changes in the starter repository separately.
+Run commands from the root of a project created with [Craft Starter](https://github.com/LindemannRock/craft-starter). The project Makefile loads the CLI version pinned in `package.json`.
 
-From the starter checkout, run `make export DEST=../demo CLI_SOURCE=../craft-cli/cli` to test a local archive. See the [project guide](cli/README.md) for usage, registry overrides and migration.
+- **New site** — Run `make create` in a fresh export before editing files or installing dependencies.
+- **Existing site** — Restore your local `.env` and development database, then run `make install`. See the [setup guide](cli/README.md#starting-work) if you need to recreate local settings.
 
-## Release status
+## Daily commands
 
-The first planned pilot is **0.1.0**. While the release manifest reads `0.0.0`, use a local archive. The CLI and starter have independent version histories.
+| Command | What it does |
+| --- | --- |
+| `make start` | Start DDEV and the Vite development server |
+| `make build` | Build production assets |
+| `make doctor` | Check Craft, PHP, database connectivity and dependencies |
+| `make doctor-sync` | Check DDEV file syncing and Mutagen |
+| `make registry` | Customize the plugins offered in this project |
+| `make help` | List available commands |
 
-[Contributing and releases](CONTRIBUTING.md) covers commit scopes, checks, release pull requests and the criteria for 1.0.
+## Project customization
+
+Keep plugin overrides in `craft-starter.config.json`, custom plugin templates in `.craft-starter/plugins/` and project commands in the Makefile. These files stay in your project when you update the CLI.
+
+If your project has a copied `cli/` directory, follow the [migration guide](cli/README.md#migrating-a-copied-cli) before updating.
+
+[Project guide](cli/README.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE.md)
