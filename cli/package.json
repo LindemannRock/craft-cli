@@ -1,6 +1,6 @@
 {
 	"name": "@lindemannrock/craft-cli",
-	"version": "1.0.0",
+	"version": "0.1.0",
 	"description": "Setup and development tools for Craft CMS projects",
 	"author": {
 		"name": "Bilal Harry Lindemann",
@@ -11,6 +11,7 @@
 	"type": "module",
 	"scripts": {
 		"test": "vitest run",
+		"prepublishOnly": "node ../scripts/check-release.mjs --publish",
 		"test:watch": "vitest",
 		"update": "ncu -i --install always"
 	},
@@ -53,6 +54,7 @@
 		"directory": "cli"
 	},
 	"publishConfig": {
-		"access": "public"
+		"access": "public",
+		"tag": "next"
 	}
 }

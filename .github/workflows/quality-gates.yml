@@ -1,7 +1,10 @@
-name: quality
+name: CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,6 +13,7 @@ permissions:
 jobs:
   cli:
     name: CLI tests
+    timeout-minutes: 20
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
@@ -17,9 +21,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v6
         with:
           repository: LindemannRock/craft-starter
+          ref: a32d01c4dedb6df24f1d03c5aa4cfff8a95603e3
           path: starter
           persist-credentials: false
       - uses: actions/setup-node@v6
@@ -35,6 +42,21 @@ jobs:
           CRAFT_STARTER_ROOT: ${{ github.workspace }}/starter
         working-directory: cli
         run: npm test -- --maxWorkers=1
-      - name: Check package contents
-        working-directory: cli
-        run: npm pack --dry-run
+      - run: node scripts/check-release.mjs
+
+  quality-gates:
+    needs: cli
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Require every platform check
+        run: test "${{ needs.cli.result }}" = success
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+      - run: node --test scripts/*.test.mjs
+      - run: node scripts/check-release.mjs

@@ -7,7 +7,7 @@ import { CLI_DIR, ROOT } from './paths.mjs';
 
 const [destination, version] = process.argv.slice(2);
 if (!destination || (version && !/^\d+\.\d+\.\d+(-[\w.-]+)?$/.test(version))) {
-	throw new Error('Usage: make export DEST=../my-site [CLI_VERSION=1.0.0]');
+	throw new Error('Usage: make export DEST=../my-site [CLI_VERSION=0.1.0]');
 }
 const target = path.resolve(destination);
 if (!fs.existsSync(path.join(ROOT, 'package.json')) ||

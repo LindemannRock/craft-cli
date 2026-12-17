@@ -1,0 +1,23 @@
+name: Issue intake
+on:
+  issues:
+    types: [opened, reopened]
+permissions:
+  issues: write
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const labels = ['status: needs triage'];
+            const type = {'[Bug]': 'bug', '[Feature]': 'enhancement', '[Question]': 'question',
+              '[Installation]': 'area: installation', '[Integration]': 'area: integrations'}[issue.title.split(' ')[0]];
+            if (type) labels.push(type);
+            const params = {...context.repo, issue_number: issue.number};
+            await github.rest.issues.addLabels({...params, labels});
+            if (context.payload.action === 'opened' && !issue.assignees.length) {
+              await github.rest.issues.addAssignees({...params, assignees: ['bhlindemann']});
+            }

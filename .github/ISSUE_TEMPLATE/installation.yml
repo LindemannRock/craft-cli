@@ -1,0 +1,31 @@
+name: Installation
+description: Get help installing, upgrading or rolling back Craft CLI
+title: "[Installation] "
+body:
+  - type: markdown
+    attributes:
+      value: "Remove private paths, credentials and customer data. Report security issues privately via SECURITY.md."
+  - type: textarea
+    id: field-0
+    attributes:
+      label: Installation source and package manager
+    validations:
+      required: true
+  - type: textarea
+    id: field-1
+    attributes:
+      label: Command and error message
+    validations:
+      required: true
+  - type: input
+    id: field-2
+    attributes:
+      label: Craft CLI version
+    validations:
+      required: true
+  - type: input
+    id: field-3
+    attributes:
+      label: OS, Node.js, npm, Craft and DDEV versions
+    validations:
+      required: true
