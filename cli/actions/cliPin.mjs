@@ -28,9 +28,13 @@ export function projectPin(root = ROOT, runningVersion) {
 		const integrity = 'sha512-' + createHash('sha512').update(fs.readFileSync(path.join(root, spec.slice(5)))).digest('base64');
 		const entry = locked[installed];
 		if (entry.resolved !== spec || entry.integrity !== integrity) throw new Error('Restore the CLI archive matching package-lock.json.');
-		if (runningVersion && fs.existsSync(path.join(root, installed, 'package.json'))) {
-			const local = read('node_modules/.package-lock.json').packages?.[installed];
-			if (local?.resolved !== spec || local.integrity !== integrity) throw new Error('Installed CLI archive differs. Run make install.');
+	}
+	if (runningVersion && fs.existsSync(path.join(root, installed, 'package.json'))) {
+		const local = read('node_modules/.package-lock.json').packages?.[installed];
+		const entry = locked[installed];
+		if (!entry.integrity || local?.integrity !== entry.integrity || local.version !== version ||
+			local.resolved !== entry.resolved || (!spec.startsWith('file:') && entry.resolved?.startsWith('file:'))) {
+			throw new Error('Installed CLI differs from package-lock.json. Run make install.');
 		}
 	}
 	return {spec, version};

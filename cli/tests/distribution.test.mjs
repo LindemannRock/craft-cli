@@ -98,6 +98,7 @@ it('records the starter commit and rejects linked files or a configured source e
 		git('init', '-q');
 		commit();
 		const run = (name, cwd = root) => spawnSync(process.execPath, [path.join(CLI_DIR, 'export.mjs'), path.join(temp, name), '1.0.0'], {cwd, encoding: 'utf8'});
+		expect(run('missing/site').stderr).toContain('Create the parent directory');
 		expect(run('clean').status).toBe(0);
 		expect(JSON.parse(fs.readFileSync(path.join(temp, 'clean/.craft-starter/export.json'))).starterCommit).toBe(git('rev-parse', 'HEAD'));
 		fs.symlinkSync('../package.json', path.join(root, 'src/linked'));

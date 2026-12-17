@@ -212,7 +212,7 @@ update-composer:
 	@$(call require_project, ddev composer update)
 
 update-npm:
-	@$(call require_project, ddev exec npm run update)
+	@$(call require_project, ddev exec npm exec --yes --package=npm-check-updates@20.0.2 -- ncu -i --install always -x @lindemannrock/craft-cli)
 
 export CLI_VERSION ALLOW_MAJOR
 update-cli:
@@ -288,11 +288,3 @@ repair-logs:
 repair-vite:
 	@ddev exec --raw -- pkill -TERM -f '^([^ ]*/)?node +[^ ]*/(vite/bin/vite.js|.bin/vite)( |$$)'
 	@echo "Sent a stop request to the Vite server"
-
-ifeq ($(CLI_DIR),cli)
-##@ Starter maintenance
-
-.PHONY: reset
-reset: ## Restore the committed starter scaffold (starter maintainers)
-	@node "$(CLI_DIR)/scripts/lifecycle.mjs" reset
-endif

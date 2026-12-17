@@ -70,7 +70,7 @@ function applyStarterOverrides(plugin, content) {
 p.intro(pc.bgCyan(pc.black(' Fetch Plugin Configs ')));
 
 // Only plugins with a config file
-const plugins = [BASE_CONFIG, ...LR_PLUGINS, ...THIRD_PARTY_PLUGINS].filter((pl) => pl.config);
+const plugins = [...(SOURCE_CHECKOUT ? [] : [BASE_CONFIG]), ...LR_PLUGINS, ...THIRD_PARTY_PLUGINS].filter((pl) => pl.config);
 
 if (plugins.length === 0) {
 	p.outro('No plugins with config files in the registry.');

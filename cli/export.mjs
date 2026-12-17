@@ -28,6 +28,9 @@ const files = execFileSync('git', ['ls-files', '-z', '--', '.ddev', '.gitignore'
 	'.prettierrc.json', 'DEPLOYMENT.md', 'LICENSE.md', 'README.md', 'bootstrap.php', 'composer.json',
 	'config', 'craft', 'package.json', 'src', 'storage', 'templates', 'translations', 'tsconfig.json',
 	'vite.config.mjs', 'web'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
+if (!fs.statSync(path.dirname(target), {throwIfNoEntry: false})?.isDirectory()) {
+	throw new Error('Create the parent directory before exporting to ' + target);
+}
 const staging = fs.mkdtempSync(path.join(path.dirname(target), '.starter-export-'));
 try {
 	for (const file of files) {

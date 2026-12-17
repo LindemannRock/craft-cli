@@ -179,3 +179,30 @@ it('saves Redis defaults for new clones without inventing a legacy manifest', as
 	saveRedisDefaults(false, false, root);
 	expect(readSetupManifest({root}).redis).toEqual({cache: false, sessions: false});
 });
+
+it('rejects a same-version pilot when the project has switched to npm', async () => {
+	const {projectPin} = await import('../actions/cliPin.mjs');
+	const {root, write} = fixture();
+	const name = '@lindemannrock/craft-cli';
+	const key = 'node_modules/' + name;
+	const pkg = {devDependencies: {[name]: '1.0.0'}};
+	const entry = {version: '1.0.0', resolved: 'https://registry.npmjs.org/example.tgz', integrity: 'sha512-published'};
+	write('package.json', JSON.stringify(pkg));
+	write(key + '/package.json', JSON.stringify({version: entry.version}));
+	write('package-lock.json', JSON.stringify({packages: {'': pkg, [key]: entry}}));
+	const install = local => write('node_modules/.package-lock.json', JSON.stringify({packages: {[key]: local}}));
+	install({...entry, resolved: 'file:.craft-starter/pilot.tgz', integrity: 'sha512-pilot'});
+	expect(() => projectPin(root, entry.version)).toThrow('Installed CLI differs');
+	install(entry);
+	expect(projectPin(root, entry.version).version).toBe(entry.version);
+});
+
+it('excludes CLI updates even when a migrated project has a legacy update script', async () => {
+	const {CLI_DIR} = await import('../paths.mjs');
+	const {root, write} = fixture();
+	write('package.json', JSON.stringify({scripts: {update: 'npm-check --update'}}));
+	const result = spawnSync('make', ['-n', '-f', path.join(CLI_DIR, 'commands.mk'), 'update-npm'], {cwd: root, encoding: 'utf8'});
+	expect(result.status).toBe(0);
+	expect(result.stdout).toContain('-x @lindemannrock/craft-cli');
+	expect(result.stdout).not.toContain('npm run update');
+});

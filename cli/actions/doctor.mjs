@@ -98,7 +98,7 @@ export function craftChecks(description, {root = ROOT, run = spawnSync} = {}) {
 	}
 	if (!missing.length && exists('package.json')) {
 		const native = run('ddev', ['exec', '--raw', '--', 'node', '--input-type=module', '-e',
-			"await import('vite');await import('sharp');"], {cwd: root, encoding: 'utf8', timeout: 15000});
+			`import {createRequire} from 'node:module'; await import('vite'); createRequire(new URL('./${DDEV_CLI_DIR}/package.json', import.meta.url))('sharp');`], {cwd: root, encoding: 'utf8', timeout: 15000});
 		if (native.status !== 0) add('error', 'Vite or Sharp failed to load in DDEV. Review the dependency repair option.');
 		else add('ok', 'Vite and Sharp load inside DDEV');
 	}

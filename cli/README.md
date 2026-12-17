@@ -35,7 +35,7 @@ Project-specific Make targets belong in the site Makefile. Use `make registry` t
 
 1. Use a clean branch and back up the development database. Inventory Make targets, registry changes, template edits, DDEV overrides and the old CLI version.
 2. Compare with the original starter. Preserve custom templates, migrate registry changes to the root JSON and keep all application files in place.
-3. Take the thin Makefile from the matching release, merge local targets and add the exact CLI dev dependency. Run npm inside DDEV and review the lockfile. Preserve .env and Project Config. For legacy projects without a setup manifest, restore .env manually and verify profile compatibility.
+3. Take the thin Makefile from the matching release, merge local targets and add the exact CLI dev dependency. Replace any legacy frontend update script with `ncu -i --install always -x @lindemannrock/craft-cli` and add `npm-check-updates@^20.0.2` as a dev dependency. Remove npm-check if unused. Run npm inside DDEV and review the lockfile. Preserve .env and Project Config. For legacy projects without a setup manifest, restore .env manually and verify profile compatibility.
 4. Test `make help`, `make doctor-ddev`, then `make doctor` and a clean install on a disposable copy. Check the site, CP, builds and Git diff. Keep the old cli directory until verification passes. Never run create to migrate.
 5. To roll back, restore the previous Makefile, CLI, manifest, package files and locks from Git. Restore the database backup if migrations ran.
 

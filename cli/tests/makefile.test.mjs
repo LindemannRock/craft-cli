@@ -28,9 +28,9 @@ describe('Makefile setup', () => {
 		expect(makefile).toContain('node "$(CLI_DIR)/scripts/install-plugins.mjs"');
 	});
 
-	it('exposes one unambiguous starter reset command', () => {
+	it('keeps the old destructive starter reset out of both repositories', () => {
 		const makefile = fs.readFileSync(path.join(root, 'cli/commands.mk'), 'utf8');
-		expect(makefile).toContain('node "$(CLI_DIR)/scripts/lifecycle.mjs" reset');
+		expect(makefile).not.toMatch(/^reset:/m);
 		expect(makefile).not.toMatch(/^nuke:/m);
 		expect(makefile).not.toMatch(/^starter-reset:/m);
 		expect(makefile).not.toContain('git checkout');
