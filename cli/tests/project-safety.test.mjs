@@ -206,3 +206,13 @@ it('excludes CLI updates even when a migrated project has a legacy update script
 	expect(result.stdout).toContain('-x @lindemannrock/craft-cli');
 	expect(result.stdout).not.toContain('npm run update');
 });
+
+it('requires approval across pilot minor versions and stable major versions', async () => {
+	const {requireCompatibleVersion: check} = await import('../actions/cliPin.mjs');
+	expect(() => check('0.1.0', '0.1.2')).not.toThrow();
+	expect(() => check('0.1.0', '0.2.0')).toThrow('ALLOW_MAJOR');
+	expect(() => check('0.1.0', '0.2.0', '1')).not.toThrow();
+	expect(() => check('0.1.0', '1.0.0')).toThrow('ALLOW_MAJOR');
+	expect(() => check('1.0.0', '1.2.0')).not.toThrow();
+	expect(() => check('1.2.3', '2.0.0')).toThrow('ALLOW_MAJOR');
+});

@@ -6,6 +6,18 @@ import {ROOT} from '../paths.mjs';
 
 const name = '@lindemannrock/craft-cli';
 
+// Match the compatibility boundary used by npm's caret range for automatic upgrades.
+export function requireCompatibleVersion(current, target, approval) {
+	const boundary = value => {
+		const match = /^(\d+)\.(\d+)\.(\d+)(?:-[\w.-]+)?$/.exec(value);
+		if (!match) throw new Error('Expected an exact CLI version.');
+		return match[1] !== '0' ? match[1] : match[2] !== '0' ? '0.' + match[2] : '0.0.' + match[3];
+	};
+	if (boundary(current) !== boundary(target) && approval !== '1') {
+		throw new Error('Review the CLI migration first. Specify ALLOW_MAJOR=1 with the exact CLI_VERSION to proceed.');
+	}
+}
+
 export function archiveVersion(spec, root = ROOT) {
 	if (!/^file:\.craft-starter\/[a-zA-Z0-9_.-]+\.tgz$/.test(spec)) throw new Error('Unsupported CLI archive path.');
 	const metadata = JSON.parse(execFileSync('tar', ['-xOf', path.join(root, spec.slice(5)), 'package/package.json'], {encoding: 'utf8'}));

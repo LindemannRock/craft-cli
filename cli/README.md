@@ -27,7 +27,7 @@ Use `make settings` for local filesystem preferences and `make repair` to review
 
 ## Updates
 
-Run `make update-cli` with DDEV running to select a compatible release. Pin a specific version with `CLI_VERSION=1.2.3`. Review the migration guide before passing `ALLOW_MAJOR=1` with an exact new major. Inspect and commit package.json and package-lock.json together. The Makefile belongs to the project. Compare it with the current starter when migrating from an earlier pilot. A file-based pilot needs its .tgz archive committed until the dependency and lock point to a published version. Test a clean checkout before retiring the archive.
+Run `make update-cli` with DDEV running to select a compatible release. Pin a specific version with `CLI_VERSION=0.1.1`. Review the migration guide before passing `ALLOW_MAJOR=1` with an exact new major or a new minor during 0.x. Inspect and commit package.json and package-lock.json together. The Makefile belongs to the project. Compare it with the current starter when migrating from an earlier pilot. A file-based pilot needs its .tgz archive committed until the dependency and lock point to a published version. Test a clean checkout before retiring the archive.
 
 Project-specific Make targets belong in the site Makefile. Use `make registry` to edit local catalog overrides. A disabled entry affects selection only. Installed packages and plugin state belong to Composer and Craft Project Config. A removed upstream default can leave a partial override. Supply its handle, label and version or remove the override. Preserve custom templates under `.craft-starter/plugins/`.
 
