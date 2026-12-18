@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/LindemannRock/craft-cli/compare/v0.1.0...v0.2.0) - 2026-12-18
+
+
+### Added
+
+* **setup:** generate a project README from installation choices ([fb6986b](https://github.com/LindemannRock/craft-cli/commit/fb6986b67d420823c14b78babbaccac89b8c0015))
+
 ## 0.1.0 - 2026-12-17
 
 
