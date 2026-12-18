@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/LindemannRock/craft-cli/compare/v0.2.0...v0.3.0) - 2026-12-18
+
+
+### Added
+
+* **setup:** suggest project defaults and allow deferred Postmark setup ([185be49](https://github.com/LindemannRock/craft-cli/commit/185be4940239b8d1cdb4df8e8c553fb93b9abc74))
+
 ## [0.2.0](https://github.com/LindemannRock/craft-cli/compare/v0.1.0...v0.2.0) - 2026-12-18
 
 
