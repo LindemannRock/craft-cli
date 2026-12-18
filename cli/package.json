@@ -1,6 +1,6 @@
 {
 	"name": "@lindemannrock/craft-cli",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Setup and development tools for Craft CMS projects",
 	"author": {
 		"name": "Bilal Harry Lindemann",
