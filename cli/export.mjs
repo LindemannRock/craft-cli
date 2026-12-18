@@ -25,7 +25,7 @@ if (version && execFileSync('git', ['status', '--porcelain'], {cwd: ROOT, encodi
 
 // Export tracked files only. Local env files, runtime caches and maintainer tooling stay behind.
 const files = execFileSync('git', ['ls-files', '-z', '--', '.ddev', '.gitignore', '.prettierignore',
-	'.prettierrc.json', 'DEPLOYMENT.md', 'LICENSE.md', 'README.md', 'bootstrap.php', 'composer.json',
+	'.prettierrc.json', 'DEPLOYMENT.md', 'LICENSE.md', 'bootstrap.php', 'composer.json',
 	'config', 'craft', 'package.json', 'src', 'storage', 'templates', 'translations', 'tsconfig.json',
 	'vite.config.mjs', 'web'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
 if (!fs.statSync(path.dirname(target), {throwIfNoEntry: false})?.isDirectory()) {
@@ -42,7 +42,7 @@ try {
 		fs.mkdirSync(path.dirname(output), { recursive: true });
 		fs.copyFileSync(source, output);
 	}
-	fs.copyFileSync(path.join(CLI_DIR, 'README.md'), path.join(staging, 'README.md'));
+	fs.copyFileSync(path.join(CLI_DIR, 'templates/project/README.md'), path.join(staging, 'README.md'));
 	fs.writeFileSync(path.join(staging, '.npmrc'), 'legacy-peer-deps=true\ninclude=optional\n');
 	fs.copyFileSync(path.join(CLI_DIR, 'project.mk'), path.join(staging, 'Makefile'));
 	const manifest = path.join(staging, 'package.json');

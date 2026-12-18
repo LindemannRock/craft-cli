@@ -17,6 +17,10 @@ it('exports a usable package with the consumer Makefile and no source checkout',
 		const cwd = path.join(temp, 'site');
 		execFileSync(process.execPath, [path.join(CLI_DIR, 'export.mjs'), cwd], {cwd: starter});
 		expect(fs.existsSync(path.join(cwd, 'cli'))).toBe(false);
+		const quickStart = fs.readFileSync(path.join(cwd, 'README.md'), 'utf8');
+		expect(quickStart).toMatch(/^# Craft CMS Starter/);
+		expect(quickStart).toContain('make create');
+		expect(quickStart).not.toContain('@lindemannrock/craft-cli');
 		const pkg = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8'));
 		const archive = pkg.devDependencies['@lindemannrock/craft-cli'].slice(5);
 		expect(execFileSync('make', ['-n', 'help'], {cwd, encoding: 'utf8'})).toContain(archive);
@@ -24,7 +28,7 @@ it('exports a usable package with the consumer Makefile and no source checkout',
 		fs.mkdirSync(dir, {recursive: true});
 		execFileSync('tar', ['-xzf', archive, '-C', dir, '--strip-components=1'], {cwd});
 		for (const file of ['bin.mjs', 'commands.mk', 'templates/env.example', 'templates/platforms/craft6/overlay/vite.config.mjs',
-			'scripts/doctor.php', 'export.mjs', 'project.mk', 'README.md', 'LICENSE.md']) expect(fs.existsSync(path.join(dir, file)), file).toBe(true);
+			'scripts/doctor.php', 'export.mjs', 'project.mk', 'templates/project/README.md', 'README.md', 'LICENSE.md']) expect(fs.existsSync(path.join(dir, file)), file).toBe(true);
 		for (const file of ['tests', '.internal']) expect(fs.existsSync(path.join(dir, file))).toBe(false);
 		fs.symlinkSync(path.join(CLI_DIR, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
 		const key = 'node_modules/@lindemannrock/craft-cli';
@@ -52,10 +56,20 @@ it('exports a usable package with the consumer Makefile and no source checkout',
 		expect(make('verify').status).toBeGreaterThan(0);
 		const create = make('create');
 		expect(create.stderr + create.stdout).toContain('Existing project state');
-		fs.writeFileSync(path.join(cwd, '.craft-starter.json'), JSON.stringify({schemaVersion: 1, status: 'complete'}));
+		const complete = () => execFileSync(process.execPath, [path.join(dir, 'scripts/complete-setup.mjs')], {cwd});
+		fs.writeFileSync(path.join(cwd, '.craft-starter.json'), JSON.stringify({
+			schemaVersion: 1, status: 'pending', stage: 'configured', project: {name: 'starter-test', database: 'mysql-8.4'},
+		}));
+		complete();
+		const guide = fs.readFileSync(path.join(cwd, 'README.md'), 'utf8');
+		expect(guide).toMatch(/^# Starter Test/);
+		expect(guide).toContain('MySQL 8.4');
+		expect(guide).toContain('Node.js in DDEV');
+		fs.writeFileSync(path.join(cwd, 'README.md'), 'Team edits');
 		fs.writeFileSync(path.join(cwd, '.craft-starter-sites.json'), 'preserve');
 		for (const script of ['configure-project', 'complete-setup']) execFileSync(process.execPath, [path.join(dir, 'scripts', script + '.mjs')], {cwd});
 		expect(fs.readFileSync(path.join(cwd, '.craft-starter-sites.json'), 'utf8')).toBe('preserve');
+		expect(fs.readFileSync(path.join(cwd, 'README.md'), 'utf8')).toBe('Team edits');
 	} finally {
 		fs.rmSync(temp, {recursive: true, force: true});
 	}

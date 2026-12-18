@@ -8,6 +8,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { finishProjectReadme } from './projectReadme.mjs';
 import { ROOT } from '../paths.mjs';
 import { craftManifestMetadata } from '../config/craft-profiles.mjs';
 
@@ -110,7 +111,14 @@ export function markSetupComplete({ root = ROOT } = {}) {
 	if (!manifest) throw new Error(`Cannot complete setup: ${SETUP_MANIFEST_FILENAME} is missing or invalid.`);
 	if (manifest.status !== 'pending' || manifest.stage !== 'configured') throw new Error('Project configuration has not completed. Run make install.');
 	delete manifest.stage;
-	return writeSetupManifest(manifest, { root, status: 'complete' });
+	const completed = writeSetupManifest(manifest, { root, status: 'complete' });
+	// A documentation error must never turn a successful Craft install into a failed one.
+	try {
+		finishProjectReadme(root, completed);
+	} catch (error) {
+		console.warn('Could not generate the project README. ' + error.message);
+	}
+	return completed;
 }
 
 function manifestPlugin(plugin, source) {
