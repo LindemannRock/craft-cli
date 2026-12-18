@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.3.0](https://github.com/LindemannRock/craft-cli/compare/v0.2.0...v0.3.0) (2026-12-18)
+## [0.3.0](https://github.com/LindemannRock/craft-cli/compare/v0.2.0...v0.3.0) - 2026-12-18
 
 
 ### Added
