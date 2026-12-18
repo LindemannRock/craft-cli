@@ -2,27 +2,20 @@
  * Project-level prompts: project name, site name, timezone, language,
  * admin credentials, system email.
  *
- * Timezone and language use @inquirer/search for autocomplete since
- * @clack/prompts doesn't have a native searchable select.
- *
  * @copyright 2026 LindemannRock
  * @license MIT
  */
 
 import * as p from '@clack/prompts';
-import search from '@inquirer/search';
-import { COMMON_LANGUAGES, ALL_LANGUAGES } from '../config/languages.mjs';
+import { promptLanguage } from './language.mjs';
 import { resolveCraftProfile } from '../config/craft-profiles.mjs';
 import { promptDatabase } from './database.mjs';
-import { cancel, isPromptCancel } from '../utils/cancel.mjs';
+import { cancel } from '../utils/cancel.mjs';
+import { isValidEmail } from '../utils/validate.mjs';
+import path from 'node:path';
 
-/**
- * Convert raw @inquirer errors into the right behavior: real cancels exit
- * cleanly, anything else re-throws so setup.mjs' main() handler surfaces it.
- */
-function handlePromptError(err) {
-	if (isPromptCancel(err)) cancel();
-	throw err;
+export function suggestedProjectName(directory) {
+	return path.basename(directory).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 63).replace(/^-|-$/g, '');
 }
 
 /**
@@ -43,9 +36,8 @@ function getUtcOffset(tz, date) {
 		return 'UTC';
 	}
 }
-import { isValidEmail } from '../utils/validate.mjs';
 
-export async function promptProject({ craftProfile } = {}) {
+export async function promptProject({ craftProfile, previous = {} } = {}) {
 	const profile = resolveCraftProfile(craftProfile);
 	// Part 1 — basic project details
 	const base = await p.group(
@@ -54,16 +46,17 @@ export async function promptProject({ craftProfile } = {}) {
 				p.text({
 					message: 'Project name (DDEV + package name)',
 					placeholder: 'my-project',
+					initialValue: previous.name ?? suggestedProjectName(process.cwd()),
 					validate: (v) => {
 						if (!v) return 'Project name is required';
 						if (v.length > 63) return 'Max 63 characters (DNS limit)';
 						if (!/^[a-z0-9-]+$/.test(v)) return 'Use lowercase letters, numbers, and hyphens only';
 					},
 				}),
-			description: () =>
+			description: ({ results }) =>
 				p.text({
 					message: 'Site name',
-					placeholder: 'Client Name',
+					initialValue: previous.description ?? results.name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' '),
 				}),
 		},
 		{ onCancel: () => cancel() },
@@ -72,81 +65,46 @@ export async function promptProject({ craftProfile } = {}) {
 	// Timezone — autocomplete from all IANA timezones with UTC offset display.
 	// Supports searching by zone name ("dubai"), region ("asia"), offset ("+4", "UTC+4"),
 	// or city-style partial matches ("new_y" → America/New_York).
-	const allTimezones = Intl.supportedValuesOf('timeZone');
-
-	// Pre-compute offset labels once (they don't change during the prompt session).
+	const systemZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	const zones = new Set([systemZone, 'UTC', 'Europe/London', 'Europe/Berlin', 'America/New_York',
+		'America/Los_Angeles', 'Asia/Dubai', 'Asia/Riyadh', 'Asia/Tokyo', ...Intl.supportedValuesOf('timeZone')]);
 	const now = new Date();
-	const tzEntries = allTimezones.map((tz) => {
-		const offset = getUtcOffset(tz, now);
-		const label = `${tz} (${offset})`;
-		// Searchable text: zone name + offset string (e.g. "America/New_York UTC-5 -5")
-		const searchText = `${tz} ${offset} ${offset.replace('UTC', '')}`.toLowerCase();
-		return { value: tz, name: label, searchText };
+	const timezone = await p.autocomplete({
+		message: 'Timezone (search by name, region or offset like +4)',
+		initialValue: previous.timezone ?? systemZone,
+		maxItems: 7,
+		options: Array.from(zones, value => ({ value, label: value + ' (' + getUtcOffset(value, now) + ')' })),
+		filter: (input, option) => option.label.toLowerCase().includes(input.toLowerCase()),
 	});
+	if (p.isCancel(timezone)) cancel();
+	const language = await promptLanguage('Default site and control panel language', previous.language);
 
-	const popularTimezones = [
-		'UTC',
-		'Europe/London',
-		'Europe/Berlin',
-		'America/New_York',
-		'America/Los_Angeles',
-		'Asia/Dubai',
-		'Asia/Riyadh',
-		'Asia/Tokyo',
-		'Asia/Shanghai',
-		'Australia/Sydney',
-	];
-	const popularEntries = popularTimezones.map((tz) => tzEntries.find((e) => e.value === tz)).filter(Boolean);
-
-	const timezone = await search({
-		message: 'Timezone (type to search — name, region, or offset like +4)',
-		source: async (input) => {
-			if (!input) return popularEntries;
-			const lower = input.toLowerCase();
-			return tzEntries.filter((e) => e.searchText.includes(lower)).slice(0, 30);
-		},
-	}).catch(handlePromptError);
-
-	// Language — autocomplete (press Enter for English)
-	const language = await search({
-		message: 'Default site/CP language (press Enter for English)',
-		source: async (input) => {
-			if (!input) return COMMON_LANGUAGES.slice(0, 10);
-			const lower = input.toLowerCase();
-			return ALL_LANGUAGES.filter(
-				(l) => l.name.toLowerCase().includes(lower) || l.value.toLowerCase().includes(lower),
-			).slice(0, 15);
-		},
-	}).catch(handlePromptError);
-
-	// PHP version — pinned in both .ddev/config.yaml and composer.json platform.
-	// Supported Craft/PHP combinations are centralized in config/php.mjs.
 	const phpVersion = await p.select({
 		message: 'PHP version',
 		options: profile.php.options,
-		initialValue: profile.php.default,
+		initialValue: previous.phpVersion ?? profile.php.default,
 	});
 	if (p.isCancel(phpVersion)) cancel();
 
-	const database = await promptDatabase({ craftProfile: profile });
+	const database = await promptDatabase({ craftProfile: profile, previous: previous.database });
 
 	// Part 2 — credentials
 	const credentials = await p.group(
 		{
 			weekStartDay: () =>
 				p.select({
-					message: 'Working week starts on',
+					message: 'First day of the week',
 					options: [
-						{ value: 1, label: 'Monday', hint: 'Monday–Friday workweek' },
-						{ value: 0, label: 'Sunday', hint: 'Sunday–Thursday workweek' },
+						{ value: 1, label: 'Monday' },
+						{ value: 0, label: 'Sunday' },
 					],
-					initialValue: 1,
+					initialValue: previous.weekStartDay ?? 1,
 				}),
 			cpTrigger: () =>
 				p.text({
-					message: 'CP trigger (URL segment for the control panel)',
+					message: 'Control panel URL segment',
 					placeholder: 'cms',
-					initialValue: 'cms',
+					initialValue: previous.cpTrigger ?? 'cms',
 					validate: (v) => {
 						if (!v) return 'CP trigger is required';
 						if (!/^[a-z0-9-]+$/.test(v)) return 'Use lowercase letters, numbers, and hyphens only';
@@ -155,11 +113,10 @@ export async function promptProject({ craftProfile } = {}) {
 			adminEmail: () =>
 				p.text({
 					message: 'Admin email (CP login)',
-					placeholder: 'hello@lindemannrock.com',
-					defaultValue: 'hello@lindemannrock.com',
+					placeholder: 'admin@example.com',
+					initialValue: previous.adminEmail,
 					validate: (v) => {
-						const val = v || 'hello@lindemannrock.com';
-						if (!isValidEmail(val)) return 'Enter a valid email address';
+						if (!isValidEmail(v)) return 'Enter a valid email address';
 					},
 				}),
 			adminPassword: () =>
@@ -169,10 +126,16 @@ export async function promptProject({ craftProfile } = {}) {
 						if (!v || v.length < 10) return 'Password must be at least 10 characters';
 					},
 				}),
+			confirmPassword: ({ results }) =>
+				p.password({
+					message: 'Confirm admin password',
+					validate: v => v === results.adminPassword ? undefined : 'Passwords do not match',
+				}),
 			systemEmail: () =>
 				p.text({
 					message: 'System email (from address for outgoing mail)',
 					placeholder: 'info@example.com',
+					initialValue: previous.systemEmail,
 					defaultValue: 'info@example.com',
 					validate: (v) => {
 						const val = v || 'info@example.com';
@@ -181,8 +144,9 @@ export async function promptProject({ craftProfile } = {}) {
 				}),
 			noReplyEmail: () =>
 				p.text({
-					message: 'No-reply email (optional — reply-to address)',
-					placeholder: 'no-reply@example.com',
+					message: 'Reply-to email (leave blank to use system email)',
+					placeholder: 'support@example.com',
+					initialValue: previous.noReplyEmail,
 					validate: (v) => {
 						if (!v) return; // empty = use system email as reply-to (handled downstream)
 						if (!isValidEmail(v)) return 'Enter a valid email address or leave empty';
@@ -192,5 +156,6 @@ export async function promptProject({ craftProfile } = {}) {
 		{ onCancel: () => cancel() },
 	);
 
+	delete credentials.confirmPassword;
 	return { ...base, timezone, language, phpVersion, database, ...credentials };
 }

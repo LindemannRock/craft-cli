@@ -9,19 +9,18 @@
 import * as p from '@clack/prompts';
 import { cancel } from '../utils/cancel.mjs';
 
-export async function promptPostmarkToken({ required = false } = {}) {
-	p.log.info('Postmark needs a Server API Token for staging/production.\n' +
-		'Get it from: https://account.postmarkapp.com\n' +
-		'→ Servers → (your server) → API Tokens' +
-		(required ? '.' : '\nLeave blank to skip (local dev uses Mailpit).'));
-
-	const token = await p.password({
-		message: `Postmark Server API Token${required ? '' : ' (optional)'}`,
-		validate: (value) => {
-			if (required && !value) return 'A Postmark token is required for the selected production transport';
-		},
+export async function promptPostmarkToken() {
+	const ready = await p.confirm({
+		message: 'Enter a Postmark server token now? Choose No to use Mailpit locally and configure Postmark later.',
+		initialValue: false,
 	});
-
+	if (p.isCancel(ready)) cancel();
+	if (!ready) return null;
+	p.log.info('Find your token at https://account.postmarkapp.com → Servers → your server → API Tokens.');
+	const token = await p.password({
+		message: 'Postmark Server API Token',
+		validate: value => value?.trim() ? undefined : 'Enter a Postmark server token',
+	});
 	if (p.isCancel(token)) cancel();
-	return token || null;
+	return token.trim();
 }

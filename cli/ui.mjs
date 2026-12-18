@@ -26,6 +26,10 @@ export function showConfigurationSummary({
 	selectedTp,
 	selectedHosting,
 	geoFallback,
+	sync,
+	servdCredentials,
+	postmarkToken,
+	smtpCredentials,
 	craftProfile,
 	craftReleaseChannel,
 }) {
@@ -37,19 +41,16 @@ export function showConfigurationSummary({
 		['Site name', project.description],
 		['Timezone', project.timezone],
 		['Language', project.language],
-		['CP trigger', `/${project.cpTrigger || 'cms'}`],
-		['Working week', project.weekStartDay === 0 ? 'Sunday–Thursday' : 'Monday–Friday'],
+		['Control panel', `${localBaseUrl}/${project.cpTrigger || 'cms'}`],
+		['Week starts', project.weekStartDay === 0 ? 'Sunday' : 'Monday'],
 		['Admin', project.adminEmail],
 		['System email', project.systemEmail],
-		[
-			'Sites',
-			sites
-				.map(
-					(s) =>
-						`${s.handle} (${s.language}) → ${s.urlPrefix ? `${localBaseUrl}/${s.urlPrefix}/` : `${localBaseUrl}/`}`,
-				)
-				.join(', '),
-		],
+		['Reply-to', project.noReplyEmail || project.systemEmail],
+		...sites.map(site => [
+			'Site ' + site.handle,
+			`${site.name} (${site.language}) → ${localBaseUrl}/${site.urlPrefix ? site.urlPrefix + '/' : ''}`,
+		]),
+		['Filesystem sync', sync?.summary || 'DDEV defaults'],
 		['PHP', project.phpVersion || profile.php.default],
 		['Database', database?.label || profile.database.options.find(option => option.value === profile.database.default).label],
 		['Cache', useRedisCache ? (useRedisSession ? 'Redis (cache + sessions)' : 'Redis (cache only)') : 'File (default)'],
@@ -57,7 +58,7 @@ export function showConfigurationSummary({
 		['Build files', `${commitBuildFiles ? 'Track' : 'Ignore'} ${profile.paths.build}`],
 		['LR Plugins', selectedLr.length ? selectedLr.map(pluginSummary).join(', ') : 'None'],
 		['Plugins', selectedTp.length ? selectedTp.map(pluginSummary).join(', ') : 'None'],
-		['Hosting', selectedHosting.label],
+		['Hosting', selectedHosting.label + (servdCredentials?.placeholder ? ' (credentials pending)' : '')],
 	];
 	if ([...selectedLr, ...selectedTp].some((plugin) => plugin.geoEnv)) {
 		rows.splice(rows.length - 1, 0, [
@@ -65,6 +66,12 @@ export function showConfigurationSummary({
 			geoFallback ? `${geoFallback.city}, ${geoFallback.country}` : 'No location fallback',
 		]);
 	}
+
+	let transport = profile.major === 5 ? 'Mailpit (local)' : 'Default';
+	if (smtpCredentials) transport = 'SMTP (configured)';
+	else if (postmarkToken) transport = postmarkToken === 'POSTMARK_API_TEST' ? 'Postmark (test token)' : 'Postmark (token supplied)';
+	else if (selectedTp.some(plugin => plugin.handle === 'postmark')) transport = 'Mailpit locally (Postmark pending)';
+	rows.push(['Email transport', transport]);
 
 	// Pad each label to the width of the longest so all values line up
 	const labelWidth = Math.max(...rows.map(([label]) => label.length));

@@ -90,7 +90,11 @@ export function buildSetupManifest(state, { status = 'pending' } = {}) {
 					useAuthentication: Boolean(smtpCredentials.useAuth),
 					encryptionMethod: smtpCredentials.encryption || null,
 				}
-			: { type: state.postmarkToken ? 'postmark' : 'default' },
+			: state.postmarkToken
+				? { type: 'postmark' }
+				: plugins.some(plugin => plugin.handle === 'postmark')
+					? { type: 'default', deferredPostmark: true }
+					: { type: 'default' },
 	};
 }
 

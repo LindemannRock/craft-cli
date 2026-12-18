@@ -212,7 +212,7 @@ export function generateEnvFile({
 			content = removeSection(content, section);
 		}
 	}
-	if (!postmarkToken && emailPlan?.type !== 'postmark') {
+	if (!postmarkToken && emailPlan?.type !== 'postmark' && !emailPlan?.deferredPostmark) {
 		content = removeSection(content, '# Email - Postmark');
 	}
 	if (!smtpCredentials && emailPlan?.type !== 'smtp') {

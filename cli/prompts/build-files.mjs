@@ -17,12 +17,12 @@ export async function promptBuildFiles({ craftProfile } = {}) {
 			{
 				value: 'track',
 				label: `Yes, track ${profile.paths.build}`,
-				hint: 'For hosts without a build step',
+				hint: 'deploy prebuilt assets',
 			},
 			{
 				value: 'ignore',
 				label: `No, ignore ${profile.paths.build}`,
-				hint: 'For CI or hosting builds',
+				hint: 'build during deployment',
 			},
 		],
 		initialValue: 'track',

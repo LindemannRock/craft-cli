@@ -23,6 +23,8 @@ Run `make doctor` to see the connected database and PHP versions. Updating the C
 
 Successful `make redis` choices update project defaults in an existing setup manifest. Review that change with the team.
 
+If you defer Postmark setup, the wizard installs the plugin and uses Mailpit locally. Before deploying, supply `POSTMARK_TOKEN`, select Postmark in Craft’s email settings, reference `$POSTMARK_TOKEN` and commit Project Config. Run `make verify` to catch missing credentials, the Postmark test token or a deferred setup still using Mailpit. For deferred setups the check also requires the token reference in Project Config. Once you switch to Postmark, local mail can reach Postmark too.
+
 Use `make settings` for local filesystem preferences and `make repair` to review recovery options. Back up changes on both sides before resetting Mutagen. DDEV resolves upload directories relative to the document root. Set the first entry to your real asset directory. File imports can replace the target contents. Never target vendor, node_modules, logs or backups.
 
 ## Updates

@@ -23,7 +23,7 @@ function databaseChoices(legacyMySQL) {
 	const mysql = version => Object.freeze({
 		value: version === legacyMySQL ? 'mysql' : 'mysql-' + version,
 		label: 'MySQL ' + version,
-		hint: version === '8.4' ? 'Starter default' : 'Match existing MySQL 8.0 hosting',
+		hint: version === '8.4' ? 'starter default' : 'Match existing MySQL 8.0 hosting',
 		ddevType: 'mysql', ddevVersion: version,
 		craftDriver: 'mysql', craftPort: '3306', craftSchema: '',
 	});

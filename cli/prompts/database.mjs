@@ -10,7 +10,7 @@ import { getDatabaseOption } from '../config/databases.mjs';
 import { resolveCraftProfile } from '../config/craft-profiles.mjs';
 import { cancel } from '../utils/cancel.mjs';
 
-export async function promptDatabase({ craftProfile } = {}) {
+export async function promptDatabase({ craftProfile, previous } = {}) {
 	const profile = resolveCraftProfile(craftProfile);
 	const selected = await p.select({
 		message: 'Database engine',
@@ -19,7 +19,7 @@ export async function promptDatabase({ craftProfile } = {}) {
 			label: option.label,
 			hint: option.hint,
 		})),
-		initialValue: profile.database.default,
+		initialValue: previous?.value ?? profile.database.default,
 	});
 	if (p.isCancel(selected)) cancel();
 	return getDatabaseOption(selected, profile);

@@ -33,7 +33,7 @@ export async function promptHostingEmail(hostingLabel, catalog = THIRD_PARTY_PLU
 	const choice = await p.select({
 		message: 'How should Craft send email?',
 		options: [
-			...(postmarkPlugin ? [{ value: 'postmark', label: 'Postmark (recommended)', hint: 'Add Postmark plugin + token' }] : []),
+			...(postmarkPlugin ? [{ value: 'postmark', label: 'Postmark', hint: 'recommended — adds the plugin' }] : []),
 			{ value: 'smtp', label: 'SMTP', hint: 'Enter credentials for any SMTP provider' },
 			{ value: 'skip', label: 'Skip — configure manually later' },
 		],
@@ -43,7 +43,7 @@ export async function promptHostingEmail(hostingLabel, catalog = THIRD_PARTY_PLU
 
 	if (choice === 'postmark') {
 		// Auto-add the Postmark plugin to the selection
-		const postmarkToken = await promptPostmarkToken({ required: true });
+		const postmarkToken = await promptPostmarkToken();
 		return { type: 'postmark', postmarkToken, postmarkPlugin };
 	}
 

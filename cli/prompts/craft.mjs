@@ -23,7 +23,7 @@ export async function promptCraftPlatform({ initialProfile = DEFAULT_CRAFT_PROFI
 			message: 'Craft CMS version',
 			options: profiles.map((candidate) => ({
 				value: candidate.id,
-				label: candidate.label,
+				label: candidate.label + (candidate.experimental ? ' (' + candidate.release.defaultChannel + ', experimental)' : ' (stable)'),
 				hint: candidate.release.channels[candidate.release.defaultChannel].hint,
 			})),
 			initialValue: profile.id,

@@ -16,7 +16,7 @@
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import { HOSTING_OPTIONS, LR_PLUGINS, THIRD_PARTY_PLUGINS } from './config/plugins.mjs';
-import { promptSyncMode } from './prompts/sync.mjs';
+import { promptSetupSync } from './prompts/sync.mjs';
 import { localSyncSettings } from './actions/sync.mjs';
 import { promptProject } from './prompts/project.mjs';
 import { promptLrPlugins, promptThirdPartyPlugins, promptHosting, promptPluginEditions } from './prompts/plugins.mjs';
@@ -66,12 +66,13 @@ import {
 // loop can re-run a single section without re-asking everything else.
 
 async function collectProject(state) {
-	state.project = await promptProject({ craftProfile: state.craftProfile });
+	state.project = await promptProject({ craftProfile: state.craftProfile, previous: state.project });
 	state.database = state.project.database;
 }
 
 async function collectSitesAndFeatures(state) {
 	state.sites = await promptSites(state.project?.description || state.project?.name, {
+		defaultLanguage: state.project.language,
 		cpTrigger: state.project?.cpTrigger || 'cms',
 	});
 	if (state.craftProfile.features.redis) {
@@ -137,7 +138,7 @@ async function collectPluginConfig(state) {
 		state.translationCategory = await promptTranslationCategory();
 	}
 
-	state.geoFallback = await promptGeoFallback([...state.selectedLr, ...state.selectedTp]);
+	state.geoFallback = await promptGeoFallback([...state.selectedLr, ...state.selectedTp], state.project.timezone);
 }
 
 async function collectHosting(state) {
@@ -157,7 +158,7 @@ async function collectEmail(state) {
 	const requiresProductionMail = ['servd', 'craft-cloud'].includes(state.selectedHosting.value);
 
 	if (hasPostmark) {
-		state.postmarkToken = await promptPostmarkToken({ required: requiresProductionMail });
+		state.postmarkToken = await promptPostmarkToken();
 	} else if (requiresProductionMail) {
 		const hostingEmail = await promptHostingEmail(state.selectedHosting.label, pluginsForCraftProfile(THIRD_PARTY_PLUGINS, state.craftProfile));
 		if (hostingEmail.type === 'postmark') {
@@ -193,12 +194,7 @@ async function main() {
 
 	// -- Initial collection --------------------------------------------------
 	await collectProject(state);
-	const customiseSync = await p.confirm({
-		message: 'Override DDEV filesystem settings on this machine?',
-		initialValue: false,
-	});
-	if (p.isCancel(customiseSync)) cancel();
-	const syncMode = customiseSync ? await promptSyncMode() : null;
+	state.sync = await promptSetupSync();
 	await collectSitesAndFeatures(state);
 	await collectPlugins(state);
 	await collectPluginConfig(state);
@@ -217,6 +213,7 @@ async function main() {
 			options: [
 				{ value: 'install', label: pc.green('Install with these settings') },
 				{ value: 'project', label: 'Edit project details', hint: 'name, timezone, PHP, database, admin, etc.' },
+				{ value: 'sync', label: 'Edit DDEV filesystem sync' },
 				{ value: 'features', label: 'Edit sites / Redis' },
 				{ value: 'plugins', label: 'Edit plugin selection' },
 				{ value: 'hosting', label: 'Edit hosting / email' },
@@ -239,6 +236,7 @@ async function main() {
 
 		// Edit a single section then loop back to the summary
 		if (action === 'project') await collectProject(state);
+		if (action === 'sync') state.sync = await promptSetupSync(state.sync.mode);
 		if (action === 'features') await collectSitesAndFeatures(state);
 		if (action === 'plugins') {
 			await collectPlugins(state);
@@ -278,7 +276,8 @@ async function main() {
 	// Persist all non-secret choices before mutating or installing anything so
 	// an interrupted run can be resumed with the exact plugin editions.
 	assertFreshScaffold();
-	writeSetupManifest({...buildSetupManifest(state), stage: 'preparing'});
+	const plan = buildSetupManifest(state);
+	writeSetupManifest({...plan, stage: 'preparing'});
 
 	if (craftProfile.scaffold) {
 		s.start(`Materializing ${craftProfile.label} application scaffold`);
@@ -304,7 +303,7 @@ async function main() {
 
 	s.start('Updating DDEV config');
 	const preservedDdevSidecar = updateDdevConfig(project, { useCritical, database, craftProfile });
-	if (syncMode) localSyncSettings().save(syncMode);
+	if (state.sync.mode !== localSyncSettings().mode) localSyncSettings().save(state.sync.mode);
 	s.stop('DDEV config updated');
 	if (preservedDdevSidecar)
 		p.log.warn(`Preserved customized ${preservedDdevSidecar}; remove it manually to fully disable Chromium wiring.`);
@@ -336,6 +335,7 @@ async function main() {
 		sites,
 		servdCredentials,
 		postmarkToken,
+		emailPlan: plan.email,
 		smtpCredentials,
 		useRedisCache,
 		useRedisSession,
@@ -435,7 +435,7 @@ async function main() {
 
 	markSetupComplete();
 
-	const hasPlaceholders = Boolean(servdCredentials?.placeholder);
+	const hasPlaceholders = Boolean(servdCredentials?.placeholder || plan.email.deferredPostmark || postmarkToken === 'POSTMARK_API_TEST');
 	outro({
 		project,
 		useCritical,

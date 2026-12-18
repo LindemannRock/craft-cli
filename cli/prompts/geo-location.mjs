@@ -12,7 +12,7 @@ import * as p from '@clack/prompts';
 import { selectedGeoManagers, supportedGeoLocations } from '../config/geo-locations.mjs';
 import { cancel } from '../utils/cancel.mjs';
 
-export async function promptGeoFallback(plugins = []) {
+export async function promptGeoFallback(plugins = [], timezone) {
 	const managers = selectedGeoManagers(plugins);
 	if (managers.length === 0) return null;
 
@@ -29,8 +29,10 @@ export async function promptGeoFallback(plugins = []) {
 	if (!enabled) return null;
 
 	const locations = supportedGeoLocations(plugins);
+	const suggestedCity = timezone?.split('/').at(-1).replaceAll('_', ' ');
 	const country = await p.select({
 		message: 'Fallback country',
+		initialValue: locations.find(location => location.cities.includes(suggestedCity))?.code,
 		options: locations.map((location) => ({
 			value: location.code,
 			label: location.label,
@@ -42,6 +44,7 @@ export async function promptGeoFallback(plugins = []) {
 	const selectedCountry = locations.find((location) => location.code === country);
 	const city = await p.select({
 		message: 'Fallback city',
+		initialValue: selectedCountry.cities.find(city => city === suggestedCity),
 		options: selectedCountry.cities.map((value) => ({ value, label: value })),
 	});
 	if (p.isCancel(city)) cancel();

@@ -8,9 +8,8 @@
  */
 
 import * as p from '@clack/prompts';
-import search from '@inquirer/search';
-import { COMMON_LANGUAGES, ALL_LANGUAGES } from '../config/languages.mjs';
-import { cancel, isPromptCancel } from '../utils/cancel.mjs';
+import { promptLanguage } from './language.mjs';
+import { cancel } from '../utils/cancel.mjs';
 
 /**
  * Derive a short code-safe handle from a locale code.
@@ -82,12 +81,12 @@ function capitalizeFirst(value) {
 	return value ? value.charAt(0).toLocaleUpperCase() + value.slice(1) : value;
 }
 
-export async function promptSites(projectName, { cpTrigger = 'cms' } = {}) {
+export async function promptSites(projectName, { defaultLanguage = 'en', cpTrigger = 'cms' } = {}) {
 	const count = await p.select({
 		message: 'How many sites?',
 		options: [
-			{ value: 1, label: '1', hint: 'Single language' },
-			{ value: 2, label: '2', hint: 'e.g. English + Arabic' },
+			{ value: 1, label: '1' },
+			{ value: 2, label: '2' },
 			{ value: 3, label: '3' },
 			{ value: 4, label: '4' },
 			{ value: 5, label: '5' },
@@ -107,21 +106,11 @@ export async function promptSites(projectName, { cpTrigger = 'cms' } = {}) {
 		p.log.step(`Site ${num} of ${count}`);
 
 		// Language
-		const language = await search({
-			message: `Site ${num} — Language`,
-			source: async (input) => {
-				if (!input) return COMMON_LANGUAGES.slice(0, 10);
-				const lower = input.toLowerCase();
-				return ALL_LANGUAGES.filter(
-					(l) => l.name.toLowerCase().includes(lower) || l.value.toLowerCase().includes(lower),
-				).slice(0, 15);
-			},
-		}).catch((err) => {
-			if (isPromptCancel(err)) cancel();
-			throw err;
-		});
+		const language = await promptLanguage(`Site ${num} — Language`, isFirst ? defaultLanguage : undefined, sites);
 
-		const suggestedHandle = defaultHandle(language);
+		const baseHandle = defaultHandle(language);
+		let suggestedHandle = baseHandle;
+		for (let n = 2; usedHandles.has(suggestedHandle); n++) suggestedHandle = baseHandle + '_' + n;
 
 		// Handle
 		const handle = await p.text({
